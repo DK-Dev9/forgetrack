@@ -23,6 +23,7 @@ class TransactionType(models.TextChoices):
     NEGATIVE_ADJUSTMENT = 'NEGATIVE_ADJUSTMENT', 'Negative Adjustment'
     PRODUCTION_CONSUMPTION = 'PRODUCTION_CONSUMPTION', 'Production Consumption'
     FINISHED_GOODS_RECEIPT = 'FINISHED_GOODS_RECEIPT', 'Finished Goods Receipt'
+    SALES_DISPATCH = 'SALES_DISPATCH', 'Sales Order Dispatch'
 
 
 class UnitOfMeasure(OrganizationBaseModel):

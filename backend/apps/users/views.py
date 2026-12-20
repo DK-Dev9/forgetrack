@@ -9,7 +9,8 @@ from .serializers import (
     UserDetailSerializer,
     UserCreateSerializer,
     UserUpdateSerializer,
-    LoginSerializer
+    LoginSerializer,
+    RegisterSerializer,
 )
 from .permissions import CanManageUsers, IsAdminUserRole
 from apps.audit.services import log_audit_event
@@ -35,6 +36,29 @@ class LoginView(views.APIView):
         )
 
         return Response(UserDetailSerializer(user).data)
+
+
+class RegisterView(views.APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        login(request, user)
+
+        log_audit_event(
+            action="USER_REGISTER",
+            entity_type="Organization",
+            entity_id=str(user.organization_id),
+            actor=user,
+            organization=user.organization,
+            description=f"New company '{user.organization.name}' registered by {user.email}.",
+            ip_address=request.META.get('REMOTE_ADDR'),
+        )
+
+        return Response(UserDetailSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class LogoutView(views.APIView):

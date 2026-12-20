@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '../types';
-import { authApi } from '../api/authApi';
+import { authApi, RegisterPayload } from '../api/authApi';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
   quickDemoLogin: (role: UserRole) => Promise<User>;
   isAdmin: boolean;
@@ -52,6 +53,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return loggedIn;
   };
 
+  const register = async (payload: RegisterPayload): Promise<User> => {
+    const created = await authApi.register(payload);
+    setUser(created);
+    return created;
+  };
+
   const logout = async (): Promise<void> => {
     await authApi.logout();
     setUser(null);
@@ -77,6 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         login,
+        register,
         logout,
         quickDemoLogin,
         isAdmin,

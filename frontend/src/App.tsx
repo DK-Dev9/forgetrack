@@ -17,6 +17,20 @@ import { OrderDetailPage } from './pages/production/OrderDetailPage';
 import { MaterialVarianceReportPage } from './pages/reports/MaterialVarianceReportPage';
 import { ProductionCostsReportPage } from './pages/reports/ProductionCostsReportPage';
 import { AuditLogPage } from './pages/audit/AuditLogPage';
+import { PartnersPage } from './pages/commercial/PartnersPage';
+import { PartnerDetailPage } from './pages/commercial/PartnerDetailPage';
+import { SalesOrdersPage } from './pages/commercial/SalesOrdersPage';
+import { SalesOrderDetailPage } from './pages/commercial/SalesOrderDetailPage';
+import { PurchaseOrdersPage } from './pages/commercial/PurchaseOrdersPage';
+import { PurchaseOrderDetailPage } from './pages/commercial/PurchaseOrderDetailPage';
+import { InvoicesPage } from './pages/commercial/InvoicesPage';
+import { InvoiceDetailPage } from './pages/commercial/InvoiceDetailPage';
+import { EmployeesPage } from './pages/hr/EmployeesPage';
+import { EmployeeDetailPage } from './pages/hr/EmployeeDetailPage';
+import { SalaryAdvancesPage } from './pages/hr/SalaryAdvancesPage';
+import { SalaryPaymentsPage } from './pages/hr/SalaryPaymentsPage';
+import { CompaniesPage } from './pages/admin/CompaniesPage';
+import { CompanyDetailPage } from './pages/admin/CompanyDetailPage';
 import { Factory } from 'lucide-react';
 
 const queryClient = new QueryClient({
@@ -56,6 +70,31 @@ const ProtectedApp: React.FC = () => {
         <Route path="/production" element={<ProductionOrdersPage />} />
         <Route path="/production/:id" element={<OrderDetailPage />} />
 
+        {/* Sales, Purchasing & Billing */}
+        {!isOperator && (
+          <>
+            <Route path="/sales/orders" element={<SalesOrdersPage />} />
+            <Route path="/sales/orders/:id" element={<SalesOrderDetailPage />} />
+            <Route path="/sales/customers" element={<PartnersPage mode="CUSTOMER" />} />
+            <Route path="/sales/customers/new" element={<PartnerDetailPage mode="CUSTOMER" />} />
+            <Route path="/sales/customers/:id" element={<PartnerDetailPage mode="CUSTOMER" />} />
+            <Route path="/purchasing/orders" element={<PurchaseOrdersPage />} />
+            <Route path="/purchasing/orders/:id" element={<PurchaseOrderDetailPage />} />
+            <Route path="/purchasing/vendors" element={<PartnersPage mode="VENDOR" />} />
+            <Route path="/purchasing/vendors/new" element={<PartnerDetailPage mode="VENDOR" />} />
+            <Route path="/purchasing/vendors/:id" element={<PartnerDetailPage mode="VENDOR" />} />
+            <Route path="/billing/invoices" element={<InvoicesPage invoiceType="SALES_INVOICE" />} />
+            <Route path="/billing/invoices/:id" element={<InvoiceDetailPage />} />
+            <Route path="/billing/bills" element={<InvoicesPage invoiceType="VENDOR_BILL" />} />
+            <Route path="/billing/bills/:id" element={<InvoiceDetailPage />} />
+            <Route path="/hr/employees" element={<EmployeesPage />} />
+            <Route path="/hr/employees/new" element={<EmployeeDetailPage />} />
+            <Route path="/hr/employees/:id" element={<EmployeeDetailPage />} />
+            <Route path="/hr/advances" element={<SalaryAdvancesPage />} />
+            <Route path="/hr/payroll" element={<SalaryPaymentsPage />} />
+          </>
+        )}
+
         {/* Inventory */}
         {!isOperator && (
           <>
@@ -81,7 +120,14 @@ const ProtectedApp: React.FC = () => {
         )}
 
         {/* Administration */}
-        {canManageUsers && <Route path="/users" element={<UsersPage />} />}
+        {canManageUsers && (
+          <>
+            <Route path="/settings/companies" element={<CompaniesPage />} />
+            <Route path="/settings/companies/new" element={<CompanyDetailPage />} />
+            <Route path="/settings/companies/:id" element={<CompanyDetailPage />} />
+            <Route path="/users" element={<UsersPage />} />
+          </>
+        )}
         <Route path="/audit" element={<AuditLogPage />} />
 
         {/* Fallback */}

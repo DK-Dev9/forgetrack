@@ -119,3 +119,50 @@ class LoginSerializer(serializers.Serializer):
 
         attrs['user'] = user
         return attrs
+
+
+class RegisterSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=150)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=8)
+    company_name = serializers.CharField(max_length=255)
+    phone = serializers.CharField(max_length=40, required=False, allow_blank=True, default='')
+    currency = serializers.CharField(max_length=10, required=False, default='INR')
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return email
+
+    def create(self, validated_data):
+        from django.db import transaction
+        from apps.inventory.models import Warehouse, UnitOfMeasure
+
+        with transaction.atomic():
+            org = Organization.objects.create(
+                name=validated_data['company_name'].strip(),
+                email=validated_data['email'],
+                phone=validated_data.get('phone', '').strip(),
+                currency=validated_data.get('currency', 'INR') or 'INR',
+                is_active=True,
+            )
+            user = User.objects.create_user(
+                email=validated_data['email'],
+                password=validated_data['password'],
+                full_name=validated_data['full_name'].strip(),
+                role=UserRole.ADMIN,
+                organization=org,
+                phone_number=validated_data.get('phone', '').strip(),
+                is_active=True,
+            )
+            # Seed starter warehouse & basic units of measure so the new company can work immediately
+            Warehouse.objects.create(
+                organization=org,
+                code='WH-MAIN',
+                name='Main Warehouse',
+                is_active=True,
+            )
+            for code, name in [('pcs', 'Pieces'), ('kg', 'Kilograms'), ('m', 'Meters'), ('ltr', 'Liters')]:
+                UnitOfMeasure.objects.create(organization=org, code=code, name=name)
+        return user

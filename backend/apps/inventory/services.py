@@ -100,6 +100,71 @@ class InventoryService:
 
     @classmethod
     @transaction.atomic
+    def post_sales_dispatch(
+        cls,
+        organization,
+        item: Item,
+        warehouse: Warehouse,
+        quantity: Decimal,
+        reference_number: str = "",
+        source_document_type: str = "SALES_ORDER",
+        source_document_id: str = "",
+        performed_by=None,
+        notes: str = "",
+        idempotency_key: str = None
+    ) -> InventoryLedgerTransaction:
+        if quantity <= 0:
+            raise ValidationError("Dispatch quantity must be greater than zero.")
+
+        if idempotency_key:
+            existing = InventoryLedgerTransaction.objects.filter(
+                organization=organization,
+                idempotency_key=idempotency_key
+            ).first()
+            if existing:
+                return existing
+
+        balance = cls.get_or_create_stock_balance(organization, item, warehouse, lock=True)
+        if balance.available < quantity:
+            raise ValidationError(
+                f"Insufficient available stock for {item.name} at {warehouse.name}. "
+                f"Available: {balance.available}, Requested: {quantity}"
+            )
+
+        balance.on_hand = balance.on_hand - quantity
+        balance.save(update_fields=['on_hand', 'updated_at'])
+
+        txn = InventoryLedgerTransaction.objects.create(
+            organization=organization,
+            item=item,
+            warehouse=warehouse,
+            transaction_type=TransactionType.SALES_DISPATCH,
+            quantity=-quantity,
+            unit_cost=item.unit_cost,
+            total_cost=-(quantity * item.unit_cost),
+            balance_after=balance.on_hand,
+            reference_number=reference_number,
+            source_document_type=source_document_type,
+            source_document_id=source_document_id,
+            idempotency_key=idempotency_key,
+            performed_by=performed_by,
+            notes=notes
+        )
+
+        log_audit_event(
+            action="SALES_DISPATCH",
+            entity_type="InventoryLedgerTransaction",
+            entity_id=str(txn.id),
+            actor=performed_by,
+            organization=organization,
+            description=f"Dispatched {quantity} {item.base_uom.code} of {item.name} from {warehouse.name} for {reference_number}",
+            after_state={"on_hand": str(balance.on_hand)}
+        )
+
+        return txn
+
+    @classmethod
+    @transaction.atomic
     def post_reservation(
         cls,
         organization,
